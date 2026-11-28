@@ -22,3 +22,7 @@ Run the following from Windows PowerShell on Windows 11. It uses the .NET Framew
 ~~~powershell
 .\build.ps1
 ~~~
+
+## License
+
+MonitorVolume is dedicated to the public domain under [CC0 1.0 Universal](LICENSE).
