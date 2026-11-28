@@ -33,11 +33,11 @@ internal sealed class VolumeDisplay : ApplicationContext
     private const int HoldMilliseconds = 1500;
     private const int MouseHoldMilliseconds = 3000;
     private Guid volumeChangeContext = Guid.NewGuid();
-    private PointF panelOffset = new PointF(16, 16);
+    private PointF panelPosition = new PointF(0.01f, 0.015f);
     private VolumeBar dragBar;
     private bool draggingSlider;
     private Point dragOrigin;
-    private PointF dragStartOffset;
+    private PointF dragStartPosition;
     private int lastRequestedLevel;
     private readonly DeviceEnumerator devices = (DeviceEnumerator)new AudioDevices();
     private readonly System.Windows.Forms.Timer timer = new System.Windows.Forms.Timer { Interval = 60 };
@@ -313,20 +313,14 @@ internal sealed class VolumeDisplay : ApplicationContext
             bars.Remove(name);
         }
 
-        MovePanels(panelOffset);
+        MovePanels(panelPosition);
     }
 
-    private void MovePanels(PointF offset)
+    private void MovePanels(PointF position)
     {
-        offset = new PointF(Math.Max(0, offset.X), Math.Max(0, offset.Y));
-        foreach (var bar in bars.Values)
-        {
-            var limit = bar.MaximumOffset;
-            offset = new PointF(Math.Min(offset.X, limit.X), Math.Min(offset.Y, limit.Y));
-        }
-
-        panelOffset = offset;
-        foreach (var bar in bars.Values) bar.SetOffset(panelOffset);
+        panelPosition = new PointF(Math.Max(0f, Math.Min(1f, position.X)),
+                                   Math.Max(0f, Math.Min(1f, position.Y)));
+        foreach (var bar in bars.Values) bar.SetPosition(panelPosition);
     }
 
     internal void ExtendHold()
@@ -340,7 +334,7 @@ internal sealed class VolumeDisplay : ApplicationContext
         dragBar = bar;
         draggingSlider = VolumeBar.HitsTrack(localPoint);
         dragOrigin = screenPoint;
-        dragStartOffset = panelOffset;
+        dragStartPosition = panelPosition;
         lastRequestedLevel = -1;
         ContinueDrag(bar, screenPoint, localPoint);
     }
@@ -366,8 +360,10 @@ internal sealed class VolumeDisplay : ApplicationContext
         }
         else
         {
-            MovePanels(new PointF(dragStartOffset.X + (screenPoint.X - dragOrigin.X) / bar.Scale,
-                                  dragStartOffset.Y + (screenPoint.Y - dragOrigin.Y) / bar.Scale));
+            var travel = bar.AvailableTravel;
+            float dx = travel.Width == 0 ? 0f : (float)(screenPoint.X - dragOrigin.X) / travel.Width;
+            float dy = travel.Height == 0 ? 0f : (float)(screenPoint.Y - dragOrigin.Y) / travel.Height;
+            MovePanels(new PointF(dragStartPosition.X + dx, dragStartPosition.Y + dy));
         }
     }
 
@@ -789,14 +785,12 @@ internal sealed class VolumeBar : NativeWindow, IDisposable
     private Bitmap vectorSurface;
     private bool pointerCaptured;
 
-    internal float Scale { get { return scale; } }
-
-    internal PointF MaximumOffset
+    internal Size AvailableTravel
     {
         get
         {
-            return new PointF(Math.Max(0, workArea.Width - size.Width) / scale,
-                              Math.Max(0, workArea.Height - size.Height) / scale);
+            return new Size(Math.Max(0, workArea.Width - size.Width),
+                            Math.Max(0, workArea.Height - size.Height));
         }
     }
     private Size size;
@@ -854,10 +848,11 @@ internal sealed class VolumeBar : NativeWindow, IDisposable
         hasFrame = false;
     }
 
-    internal void SetOffset(PointF offset)
+    internal void SetPosition(PointF position)
     {
-        var next = new Point(workArea.Left + (int)Math.Round(offset.X * scale),
-                             workArea.Top + (int)Math.Round(offset.Y * scale));
+        var travel = AvailableTravel;
+        var next = new Point(workArea.Left + (int)Math.Round(position.X * travel.Width),
+                             workArea.Top + (int)Math.Round(position.Y * travel.Height));
         if (next == anchor) return;
         anchor = next;
         lastPosition = -1;

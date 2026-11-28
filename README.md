@@ -2,7 +2,7 @@
 
 MonitorVolume is a Windows 11 utility that shows the volume indicator on every monitor at once. You can see the level on whichever screen you're looking at.
 
-Run **MonitorVolume.exe** from [Releases](../../releases). Drag the volume bar to adjust the level, or drag the rest of the panel to move it on every monitor. The indicator follows the Windows color scheme.
+Run **MonitorVolume.exe** from [Releases](../../releases). Drag the volume bar to adjust the level, or drag the rest of the panel to move it to the same relative position on every monitor, including displays with different resolutions. The indicator follows the Windows color scheme.
 
 ## Tray menu
 
