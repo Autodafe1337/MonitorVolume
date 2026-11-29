@@ -580,10 +580,10 @@ internal sealed class TrayMenuRenderer : ToolStripProfessionalRenderer
         public override Color ImageMarginGradientBegin { get { return palette.Panel; } }
         public override Color ImageMarginGradientMiddle { get { return palette.Panel; } }
         public override Color ImageMarginGradientEnd { get { return palette.Panel; } }
-        public override Color MenuBorder { get { return palette.Border; } }
+        public override Color MenuBorder { get { return palette.MenuBorder; } }
         public override Color MenuItemSelected { get { return palette.Track; } }
-        public override Color MenuItemBorder { get { return palette.Border; } }
-        public override Color SeparatorDark { get { return palette.Border; } }
+        public override Color MenuItemBorder { get { return palette.MenuBorder; } }
+        public override Color SeparatorDark { get { return palette.MenuBorder; } }
         public override Color SeparatorLight { get { return palette.Panel; } }
     }
 }
@@ -689,7 +689,7 @@ internal static class StartupShortcut
 internal struct VolumeColors : IEquatable<VolumeColors>
 {
     private static readonly UISettings Settings = new UISettings();
-    internal Color Panel, Border, Track, Accent, Text;
+    internal Color Panel, PanelBorder, MenuBorder, Track, Accent, Text;
 
     internal static VolumeColors Read()
     {
@@ -698,7 +698,8 @@ internal struct VolumeColors : IEquatable<VolumeColors>
             return new VolumeColors
             {
                 Panel = SystemColors.Window,
-                Border = SystemColors.WindowText,
+                PanelBorder = SystemColors.WindowText,
+                MenuBorder = SystemColors.WindowText,
                 Track = Mix(SystemColors.Window, SystemColors.WindowText, 0.45f),
                 Text = SystemColors.WindowText,
                 Accent = SystemColors.Highlight
@@ -709,7 +710,11 @@ internal struct VolumeColors : IEquatable<VolumeColors>
             @"HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize",
             "SystemUsesLightTheme", 1), 0);
         var systemAccent = Settings.GetColorValue(UIColorType.Accent);
-        Color accent = Color.FromArgb(systemAccent.R, systemAccent.G, systemAccent.B);
+        return FromAccent(light, Color.FromArgb(systemAccent.R, systemAccent.G, systemAccent.B));
+    }
+
+    internal static VolumeColors FromAccent(bool light, Color accent)
+    {
         Color panel = Mix(light ? Color.FromArgb(250, 250, 250) : Color.FromArgb(27, 27, 29), accent, 0.07f);
         Color text = light ? Color.FromArgb(27, 27, 29) : Color.FromArgb(246, 246, 248);
         Color track = Mix(panel, text, light ? 0.17f : 0.22f);
@@ -717,7 +722,8 @@ internal struct VolumeColors : IEquatable<VolumeColors>
         return new VolumeColors
         {
             Panel = panel,
-            Border = Mix(panel, text, light ? 0.13f : 0.17f),
+            PanelBorder = accent,
+            MenuBorder = Mix(panel, text, light ? 0.13f : 0.17f),
             Track = track,
             Text = text,
             Accent = accent
@@ -726,8 +732,8 @@ internal struct VolumeColors : IEquatable<VolumeColors>
 
     public bool Equals(VolumeColors other)
     {
-        return Panel == other.Panel && Border == other.Border && Track == other.Track &&
-            Accent == other.Accent && Text == other.Text;
+        return Panel == other.Panel && PanelBorder == other.PanelBorder && MenuBorder == other.MenuBorder &&
+            Track == other.Track && Accent == other.Accent && Text == other.Text;
     }
 
     private static Color Mix(Color from, Color to, float amount)
@@ -977,7 +983,7 @@ internal sealed class VolumeBar : NativeWindow, IDisposable
     {
         using (var graphics = Graphics.FromImage(vectorSurface))
         using (var panel = new SolidBrush(colors.Panel))
-        using (var border = new Pen(colors.Border, 1f))
+        using (var border = new Pen(colors.PanelBorder, 1f))
         using (var track = new SolidBrush(colors.Track))
         using (var accent = new SolidBrush(colors.Accent))
         using (var shape = Rounded(new RectangleF(0.5f, 0.5f, Width - 1, Height - 1), 14))
